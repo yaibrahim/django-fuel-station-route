@@ -26,28 +26,26 @@ def haversine(lat1, lon1, lat2, lon2):
 def find_stations_along_route(decoded_points):
     nearby_stations = []
 
-    # Sample every 50th point for performance
     sampled_points = decoded_points[::50]
 
-    stations = FuelStation.objects.all()
+    stations = FuelStation.objects.exclude(latitude=None, longitude=None)
 
     for point in sampled_points:
         lat, lng = point
 
         for station in stations:
-            # NOTE: we don't have lat/lng for stations yet
-            # So TEMP: match by state (basic filtering)
-            # Later we improve this
+            distance = haversine(lat, lng, station.latitude, station.longitude)
 
-            if station.state:  # placeholder condition
+            if distance < 10:  # within 10 km
                 nearby_stations.append({
                     "name": station.name,
                     "city": station.city,
                     "state": station.state,
-                    "price": station.retail_price
+                    "price": station.retail_price,
+                    "distance_km": round(distance, 2)
                 })
 
-    return nearby_stations[:50]  # limit results for now
+    return nearby_stations
 
 def get_coordinates(city_name):
     url = "https://api.openrouteservice.org/geocode/search"
