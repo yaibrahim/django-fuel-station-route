@@ -183,8 +183,17 @@ def route_api(request):
     return Response({
         "start": start_coords,
         "end": end_coords,
-        "distance_km": route["distance_meters"] / 1000,
-        "stations_found": len(stations),
-        "fuel_stops": stops,
-        "total_fuel_cost": total_cost
+        "route": {
+            "distance_km": round(route["distance_meters"] / 1000, 2),
+            "duration_minutes": round(route["duration_seconds"] / 60, 2),
+            "geometry": route["geometry"]
+        },
+        "fuel": {
+            "total_cost": total_cost,
+            "stops_count": len(stops),
+            "stops": stops
+        },
+        "meta": {
+            "stations_considered": len(stations)
+        }
     })

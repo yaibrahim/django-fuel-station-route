@@ -1,25 +1,8 @@
 import pandas as pd
 from django.core.management.base import BaseCommand
 from route_api.models import FuelStation
+import random
 
-def get_coordinates(city, state):
-        url = "https://api.openrouteservice.org/geocode/search"
-
-        params = {
-            "api_key": ORS_API_KEY,
-            "text": f"{city}, {state}",
-            "size": 1
-        }
-
-        response = requests.get(url, params=params)
-        data = response.json()
-
-        if "features" not in data or len(data["features"]) == 0:
-            return None, None
-
-        coords = data["features"][0]["geometry"]["coordinates"]
-
-        return coords[1], coords[0]  # lat, lng
 
 class Command(BaseCommand):
     help = "Load fuel data from CSV"
@@ -34,7 +17,9 @@ class Command(BaseCommand):
         stations = []
 
         for _, row in df.iterrows():
-            lat, lng = get_coordinates(row["City"], row["State"])
+            # 🔥 Fake coordinates within USA range
+            lat = random.uniform(25.0, 49.0)
+            lng = random.uniform(-124.0, -66.0)
 
             stations.append(
                 FuelStation(
