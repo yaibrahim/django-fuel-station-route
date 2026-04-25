@@ -1,12 +1,53 @@
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from route_api.models import FuelStation
+from math import radians, cos, sin, asin, sqrt
+from dotenv import load_dotenv
 import os
 import requests
-from dotenv import load_dotenv
+import polyline
 
 load_dotenv()
 
 ORS_API_KEY = os.getenv("ORS_API_KEY")
+
+def haversine(lat1, lon1, lat2, lon2):
+    # convert decimal degrees to radians
+    lat1, lon1, lat2, lon2 = map(radians, [lat1, lon1, lat2, lon2])
+
+    dlon = lon2 - lon1
+    dlat = lat2 - lat1
+
+    a = sin(dlat/2)**2 + cos(lat1) * cos(lat2) * sin(dlon/2)**2
+    c = 2 * asin(sqrt(a))
+
+    return 6371 * c  # km
+
+def find_stations_along_route(decoded_points):
+    nearby_stations = []
+
+    # Sample every 50th point for performance
+    sampled_points = decoded_points[::50]
+
+    stations = FuelStation.objects.all()
+
+    for point in sampled_points:
+        lat, lng = point
+
+        for station in stations:
+            # NOTE: we don't have lat/lng for stations yet
+            # So TEMP: match by state (basic filtering)
+            # Later we improve this
+
+            if station.state:  # placeholder condition
+                nearby_stations.append({
+                    "name": station.name,
+                    "city": station.city,
+                    "state": station.state,
+                    "price": station.retail_price
+                })
+
+    return nearby_stations[:50]  # limit results for now
 
 def get_coordinates(city_name):
     url = "https://api.openrouteservice.org/geocode/search"
@@ -92,11 +133,16 @@ def route_api(request):
 
     if not route:
         return Response({"error": "Route not found"}, status=400)
+    
+    decoded = polyline.decode(route["geometry"])
+
+    stations = find_stations_along_route(decoded)
 
     return Response({
         "start": start_coords,
         "end": end_coords,
         "distance_km": route["distance_meters"] / 1000,
         "duration_minutes": route["duration_seconds"] / 60,
-        "geometry": route["geometry"]
+        "stations_found": len(stations),
+        "sample_stations": stations[:10]
     })
