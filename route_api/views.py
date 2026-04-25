@@ -185,8 +185,7 @@ def route_api(request):
         "end": end_coords,
         "route": {
             "distance_km": round(route["distance_meters"] / 1000, 2),
-            "duration_minutes": round(route["duration_seconds"] / 60, 2),
-            "geometry": route["geometry"]
+            "duration_minutes": round(route["duration_seconds"] / 60, 2)
         },
         "fuel": {
             "total_cost": total_cost,
