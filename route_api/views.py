@@ -69,6 +69,45 @@ def get_coordinates(city_name):
         "lat": coords[1]
     }
 
+def optimize_fuel_stops(route_km, stations):
+    MAX_RANGE_KM = 800  # ~500 miles
+    KM_PER_GALLON = 16  # 10 miles ≈ 16 km
+
+    stops = []
+    total_cost = 0
+
+    distance_covered = 0
+
+    while distance_covered < route_km:
+        # stations in this segment
+        segment_stations = [
+            s for s in stations
+        ]
+
+        if not segment_stations:
+            break
+
+        # pick cheapest station
+        cheapest = min(segment_stations, key=lambda x: x["price"])
+
+        # fuel needed for next segment
+        fuel_needed = MAX_RANGE_KM / KM_PER_GALLON
+
+        cost = fuel_needed * cheapest["price"]
+
+        stops.append({
+            "station": cheapest["name"],
+            "city": cheapest["city"],
+            "price": cheapest["price"],
+            "fuel_gallons": round(fuel_needed, 2),
+            "cost": round(cost, 2)
+        })
+
+        total_cost += cost
+        distance_covered += MAX_RANGE_KM
+
+    return stops, round(total_cost, 2)
+
 def get_route(start_coords, end_coords):
     url = "https://api.openrouteservice.org/v2/directions/driving-car"
 
@@ -136,11 +175,16 @@ def route_api(request):
 
     stations = find_stations_along_route(decoded)
 
+    stops, total_cost = optimize_fuel_stops(
+        route["distance_meters"] / 1000,
+        stations
+    )
+
     return Response({
         "start": start_coords,
         "end": end_coords,
         "distance_km": route["distance_meters"] / 1000,
-        "duration_minutes": route["duration_seconds"] / 60,
         "stations_found": len(stations),
-        "sample_stations": stations[:10]
+        "fuel_stops": stops,
+        "total_fuel_cost": total_cost
     })
